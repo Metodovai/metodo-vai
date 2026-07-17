@@ -1,0 +1,1829 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Método V.A.i — Vendas Automatizadas com Inteligência Artificial</title>
+<meta name="description" content="Transforme seu WhatsApp em uma máquina de vendas automatizadas utilizando Inteligência Artificial.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ===================================================================
+   MÉTODO V.A.i — Design Tokens
+   Paleta: azul elétrico + roxo profundo sobre navy quase-preto,
+   com verde-menta reservado exclusivamente para "automação".
+=================================================================== */
+:root{
+  --void:        #060812;
+  --navy:        #0b0f22;
+  --navy-2:      #10152c;
+  --panel:       rgba(255,255,255,0.045);
+  --panel-strong:rgba(255,255,255,0.075);
+  --border:      rgba(255,255,255,0.09);
+  --border-soft: rgba(255,255,255,0.05);
+
+  --blue:        #4d6bff;
+  --blue-soft:   #8aa0ff;
+  --purple:      #9b5cff;
+  --purple-soft: #c9a8ff;
+  --green:       #22e0ac;
+  --green-dim:   #1a8f74;
+
+  --ink:         #eef1ff;
+  --ink-dim:     #a6acc9;
+  --ink-faint:   #6d738f;
+
+  --grad-primary: linear-gradient(135deg, var(--blue) 0%, var(--purple) 100%);
+  --grad-text:    linear-gradient(100deg, var(--blue-soft) 10%, var(--purple-soft) 60%, var(--blue-soft) 100%);
+
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-xl: 32px;
+
+  --ease: cubic-bezier(.16,.84,.44,1);
+  --font-display: "Space Grotesk", sans-serif;
+  --font-body: "Inter", sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+}
+
+@media (prefers-reduced-motion: reduce){
+  *, *::before, *::after{ animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+}
+
+*{ box-sizing: border-box; margin:0; padding:0; }
+html{ scroll-behavior: smooth; }
+body{
+  font-family: var(--font-body);
+  background: var(--void);
+  color: var(--ink);
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+::selection{ background: var(--purple); color: #fff; }
+:focus-visible{ outline: 2px solid var(--blue-soft); outline-offset: 3px; border-radius: 4px; }
+button{ font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; }
+a{ color: inherit; text-decoration: none; }
+ul{ list-style: none; }
+h1,h2,h3{ font-family: var(--font-display); font-weight: 600; letter-spacing: -0.01em; }
+
+/* ---------------- scrollbar ---------------- */
+::-webkit-scrollbar{ width: 10px; height: 10px; }
+::-webkit-scrollbar-track{ background: transparent; }
+::-webkit-scrollbar-thumb{ background: var(--panel-strong); border-radius: 10px; }
+::-webkit-scrollbar-thumb:hover{ background: rgba(255,255,255,0.18); }
+
+/* =================================================================
+   LOADER
+================================================================= */
+.loader{
+  position: fixed; inset:0; z-index: 999;
+  background: var(--void);
+  display:flex; align-items:center; justify-content:center; flex-direction: column; gap: 22px;
+  transition: opacity .6s var(--ease), visibility .6s var(--ease);
+}
+.loader.is-hidden{ opacity:0; visibility:hidden; pointer-events:none; }
+.loader-node{ width:14px; height:14px; border-radius:50%; position:absolute; animation: loader-orbit 1.6s linear infinite; }
+.loader-node--a{ background: var(--blue); animation-delay: 0s; }
+.loader-node--b{ background: var(--purple); animation-delay: -0.53s; }
+.loader-node--c{ background: var(--green); animation-delay: -1.06s; }
+@keyframes loader-orbit{
+  0%{ transform: rotate(0deg) translateX(28px) rotate(0deg); }
+  100%{ transform: rotate(360deg) translateX(28px) rotate(-360deg); }
+}
+.loader-label{ font-family: var(--font-mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-dim); margin-top: 46px; }
+
+/* =================================================================
+   SHARED: buttons, glass, labels
+================================================================= */
+.btn{ display:inline-flex; align-items:center; gap:8px; padding: 14px 26px; border-radius: 100px; font-weight:600; font-size: 15px; transition: transform .25s var(--ease), box-shadow .25s var(--ease), background .25s var(--ease); }
+.btn svg{ transition: transform .25s var(--ease); }
+.btn--primary{ background: var(--grad-primary); color:#fff; box-shadow: 0 8px 30px -8px rgba(77,107,255,.55); }
+.btn--primary:hover{ transform: translateY(-2px); box-shadow: 0 12px 34px -6px rgba(155,92,255,.55); }
+.btn--primary:hover svg{ transform: translateX(3px); }
+.btn--ghost{ background: var(--panel); border:1px solid var(--border); backdrop-filter: blur(12px); }
+.btn--ghost:hover{ background: var(--panel-strong); }
+.btn--text{ color: var(--ink-dim); padding: 14px 6px; }
+.btn--text:hover{ color: var(--ink); }
+.btn--sm{ padding: 10px 20px; font-size: 14px; }
+
+.glass-card{
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  padding: 28px;
+  margin-bottom: 22px;
+  transition: border-color .3s var(--ease), transform .3s var(--ease);
+}
+.label-eyebrow{ font-family: var(--font-mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--blue-soft); display:block; margin-bottom: 12px; }
+
+.grad-text{
+  background: var(--grad-text);
+  background-size: 200% auto;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: grad-shift 6s ease-in-out infinite;
+}
+@keyframes grad-shift{ 0%,100%{ background-position: 0% center; } 50%{ background-position: 100% center; } }
+
+/* =================================================================
+   HERO
+================================================================= */
+.view{ display:none; }
+.view.is-active{ display:block; }
+.view--app.is-active{ display:flex; }
+
+.view--hero{ position:relative; min-height: 100vh; padding: 0 6vw 60px; overflow:hidden; }
+
+.hero-bg{ position:absolute; inset:0; z-index:0; }
+.hero-grid{
+  position:absolute; inset:0;
+  background-image: linear-gradient(var(--border-soft) 1px, transparent 1px), linear-gradient(90deg, var(--border-soft) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, black 30%, transparent 80%);
+}
+.glow{ position:absolute; border-radius:50%; filter: blur(90px); opacity:.35; }
+.glow--blue{ width:520px; height:520px; background: var(--blue); top:-120px; left:-80px; }
+.glow--purple{ width:600px; height:600px; background: var(--purple); bottom:-200px; right:-160px; }
+
+.topbar{ position:relative; z-index:2; display:flex; align-items:center; justify-content:space-between; padding: 28px 0; }
+.brand-mark{ font-family: var(--font-display); font-weight:700; font-size: 22px; letter-spacing: -0.02em; }
+.brand-mark::after{ content:''; }
+
+.hero-content{ position:relative; z-index:2; display:grid; grid-template-columns: 1.1fr 0.9fr; align-items:center; gap: 40px; min-height: 70vh; }
+.eyebrow{ display:flex; align-items:center; gap:8px; font-family: var(--font-mono); font-size:12px; letter-spacing:.14em; text-transform:uppercase; color: var(--green); margin-bottom: 20px; }
+.eyebrow-dot{ width:6px; height:6px; border-radius:50%; background: var(--green); box-shadow: 0 0 12px var(--green); animation: pulse-dot 2s ease-in-out infinite; }
+@keyframes pulse-dot{ 0%,100%{ opacity:1; } 50%{ opacity:.3; } }
+
+.hero-title{ font-size: clamp(2.4rem, 5vw, 4.2rem); line-height: 1.05; margin-bottom: 22px; max-width: 14ch; }
+.hero-sub{ font-size: 18px; color: var(--ink-dim); max-width: 44ch; line-height: 1.6; margin-bottom: 34px; }
+.hero-actions{ display:flex; align-items:center; gap: 8px; flex-wrap: wrap; margin-bottom: 48px; }
+.hero-stats{ display:flex; gap: 36px; }
+.hero-stat{ display:flex; flex-direction:column; gap:2px; }
+.hero-stat strong{ font-family: var(--font-display); font-size: 26px; }
+.hero-stat span{ font-size: 12.5px; color: var(--ink-faint); }
+
+.hero-illustration{ position:relative; display:flex; align-items:center; justify-content:center; animation: float-illustration 7s ease-in-out infinite; }
+@keyframes float-illustration{ 0%,100%{ transform: translateY(0); } 50%{ transform: translateY(-14px); } }
+.ecosystem-svg{ width: 100%; max-width: 480px; overflow: visible; }
+
+.eco-path{ fill:none; stroke: var(--border); stroke-width:2; stroke-dasharray: 5 7; }
+.eco-node-bg{ filter: drop-shadow(0 0 18px rgba(77,107,255,.25)); }
+.eco-node-bg--blue{ fill: url(#none); fill: #1a2350; stroke: var(--blue-soft); stroke-width: 1.5; }
+.eco-node-bg--purple{ fill: #2a1a4e; stroke: var(--purple-soft); stroke-width: 1.5; }
+.eco-node-bg--green{ fill: #0f3a30; stroke: var(--green); stroke-width: 1.5; }
+.eco-node-bg--gradient{ fill: var(--green); }
+.eco-node{ animation: node-breathe 4s ease-in-out infinite; }
+.eco-node--final{ animation: node-breathe 4s ease-in-out infinite, final-glow 2.4s ease-in-out infinite; }
+@keyframes node-breathe{ 0%,100%{ transform: scale(1) translate(var(--tx,0),var(--ty,0)); } 50%{ transform: scale(1.05) translate(var(--tx,0),var(--ty,0)); } }
+@keyframes final-glow{ 0%,100%{ filter: drop-shadow(0 0 8px rgba(34,224,172,.5)); } 50%{ filter: drop-shadow(0 0 26px rgba(34,224,172,.85)); } }
+.eco-label{ font-family: var(--font-mono); font-size: 12px; fill: var(--ink-dim); text-transform: uppercase; letter-spacing: .04em; }
+.eco-label--final{ fill: var(--green); font-weight: 600; }
+
+.eco-pulse{ fill: var(--green); filter: drop-shadow(0 0 6px var(--green)); offset-path: path('M 260 90 L 130 190 L 130 330 L 260 420'); animation: eco-run 4s linear infinite; }
+.eco-pulse--delay1{ offset-path: path('M 260 90 L 390 190 L 390 330 L 260 420'); animation: eco-run 4s linear infinite; animation-delay: .6s;}
+.eco-pulse--delay2{ offset-path: path('M 260 90 L 130 190'); animation: eco-run 2s linear infinite; animation-delay: 1.3s; }
+@keyframes eco-run{ 0%{ offset-distance: 0%; opacity:0; } 8%{ opacity:1;} 92%{ opacity: 1; } 100%{ offset-distance: 100%; opacity:0; } }
+
+.scroll-cue{ position:absolute; bottom: 28px; left:50%; transform: translateX(-50%); z-index:2; }
+.scroll-cue span{ display:block; width: 22px; height:36px; border:2px solid var(--border); border-radius: 100px; position:relative; }
+.scroll-cue span::before{ content:''; position:absolute; top:6px; left:50%; width:4px; height:8px; background: var(--blue-soft); border-radius:2px; transform: translateX(-50%); animation: scroll-cue-move 1.8s ease-in-out infinite; }
+@keyframes scroll-cue-move{ 0%{ opacity:1; top:6px; } 60%{ opacity:0; top:18px; } 100%{ opacity:0; top:6px; } }
+
+/* =================================================================
+   APP SHELL
+================================================================= */
+.view--app{ min-height:100vh; }
+
+.sidebar{
+  width: 268px; flex-shrink:0;
+  background: var(--navy);
+  border-right: 1px solid var(--border);
+  display:flex; flex-direction:column;
+  padding: 22px 18px;
+  position: sticky; top:0; height: 100vh;
+  z-index: 40;
+}
+.sidebar-top{ display:flex; align-items:center; justify-content:space-between; padding: 6px 8px 26px; }
+.sidebar-close{ display:none; font-size: 18px; color: var(--ink-dim); }
+
+.sidebar-nav{ flex:1; overflow-y:auto; display:flex; flex-direction:column; gap: 4px; }
+.nav-section-label{ font-family: var(--font-mono); font-size: 10.5px; text-transform:uppercase; letter-spacing:.12em; color: var(--ink-faint); margin: 18px 12px 8px; }
+.nav-item{
+  display:flex; align-items:center; gap: 12px;
+  width:100%; text-align:left; padding: 11px 12px; border-radius: var(--radius-sm);
+  color: var(--ink-dim); font-size: 14.5px; font-weight:500;
+  transition: background .2s var(--ease), color .2s var(--ease);
+}
+.nav-item:hover{ background: var(--panel); color: var(--ink); }
+.nav-item.is-active{ background: var(--panel-strong); color:#fff; box-shadow: inset 2px 0 0 var(--blue-soft); }
+.nav-icon{ width:22px; text-align:center; flex-shrink:0; opacity:.85; }
+.nav-icon--num{
+  width:22px; height:22px; border-radius:7px; background: var(--panel-strong);
+  display:flex; align-items:center; justify-content:center; font-family: var(--font-mono); font-size:12px;
+}
+.nav-item.is-active .nav-icon--num{ background: var(--grad-primary); color:#fff; }
+
+.sidebar-progress{ margin-top: 16px; padding: 16px 12px 4px; border-top: 1px solid var(--border-soft); }
+.sidebar-progress-head{ display:flex; justify-content:space-between; font-size:12px; color: var(--ink-dim); margin-bottom: 10px; font-family: var(--font-mono); }
+
+.sidebar-overlay{ display:none; position:fixed; inset:0; background: rgba(3,4,10,.6); z-index:35; backdrop-filter: blur(3px); }
+
+.progress-track{ height:7px; border-radius: 100px; background: var(--panel-strong); overflow:hidden; }
+.progress-track--lg{ height: 10px; }
+.progress-fill{ height:100%; width:0%; border-radius:100px; background: var(--grad-primary); transition: width .7s var(--ease); position:relative; }
+.progress-fill::after{ content:''; position:absolute; inset:0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.35), transparent); animation: progress-sheen 2.2s linear infinite; }
+@keyframes progress-sheen{ 0%{ transform: translateX(-100%); } 100%{ transform: translateX(100%); } }
+
+.main{ flex:1; min-width:0; display:flex; flex-direction:column; height:100vh; overflow:hidden; }
+.main-topbar{ display:flex; align-items:center; gap:16px; padding: 18px 32px; border-bottom: 1px solid var(--border-soft); flex-shrink:0; }
+.icon-btn{ display:none; font-size: 20px; color: var(--ink-dim); }
+.breadcrumb{ font-family: var(--font-display); font-weight:600; font-size: 16px; flex:1; }
+.main-topbar-right{ display:flex; align-items:center; }
+
+.mini-progress{ position:relative; width:40px; height:40px; display:flex; align-items:center; justify-content:center; }
+.mini-progress-ring{ width:40px; height:40px; transform: rotate(-90deg); }
+.mini-progress-bg{ fill:none; stroke: var(--panel-strong); stroke-width:3; }
+.mini-progress-bar{ fill:none; stroke: var(--green); stroke-width:3; stroke-linecap:round; stroke-dasharray: 100.5; stroke-dashoffset: 100.5; transition: stroke-dashoffset .6s var(--ease); }
+.mini-progress span{ position:absolute; font-family: var(--font-mono); font-size: 9.5px; color: var(--ink-dim); }
+
+.content-scroll{ flex:1; overflow-y:auto; padding: 36px 40px 100px; }
+.panel{ display:none; animation: panel-in .5s var(--ease); max-width: 980px; }
+.panel.is-active{ display:block; }
+@keyframes panel-in{ from{ opacity:0; transform: translateY(14px); } to{ opacity:1; transform:none; } }
+
+.panel-head{ margin-bottom: 30px; }
+.panel-head h2{ font-size: 28px; margin-bottom: 8px; }
+.panel-head p{ color: var(--ink-dim); font-size: 15px; max-width: 60ch; }
+
+/* =================================================================
+   DASHBOARD
+================================================================= */
+.dash-grid{ display:grid; grid-template-columns: 1.4fr 1fr; gap: 20px; margin-bottom: 4px; }
+.dash-card-big{ margin-bottom:0; }
+.dash-big-head{ display:flex; justify-content:space-between; align-items:baseline; margin-bottom: 16px; }
+.dash-big-pct{ font-family: var(--font-display); font-size: 30px; }
+.dash-big-foot{ display:flex; gap: 30px; margin-top: 20px; }
+.dash-big-foot div{ display:flex; flex-direction:column; gap:2px; }
+.dash-big-foot strong{ font-family: var(--font-display); font-size:20px; }
+.dash-big-foot span{ font-size: 11.5px; color: var(--ink-faint); }
+
+.dash-card-next{ margin-bottom:0; display:flex; flex-direction:column; }
+.dash-card-next h3{ font-size: 19px; margin: 6px 0 6px; }
+.dash-card-next p{ color: var(--ink-dim); font-size: 13.5px; margin-bottom: 18px; }
+.dash-card-next .btn{ margin-top:auto; align-self:flex-start; }
+
+.checklist li{ padding: 4px 0; }
+.checklist label{ display:flex; align-items:center; gap: 12px; cursor:pointer; padding: 8px 10px; border-radius: var(--radius-sm); transition: background .2s; }
+.checklist label:hover{ background: var(--panel); }
+.checklist input[type="checkbox"]{ width:18px; height:18px; accent-color: var(--green); flex-shrink:0; }
+.checklist span{ font-size: 14.5px; color: var(--ink-dim); transition: color .2s; }
+.checklist input:checked + span{ color: var(--ink); text-decoration: line-through; text-decoration-color: var(--green); }
+
+.eco-mini-caption{ color: var(--ink-dim); font-size: 13.5px; margin-bottom: 18px; margin-top: -8px; }
+.eco-flow{ display:flex; align-items:center; flex-wrap:wrap; gap: 10px; }
+.eco-flow-step{ display:flex; align-items:center; gap:8px; font-size: 13px; color: var(--ink-faint); padding: 8px 14px; border-radius: 100px; border:1px solid var(--border); transition: all .4s var(--ease); }
+.eco-flow-dot{ width:7px; height:7px; border-radius:50%; background: var(--ink-faint); transition: all .4s var(--ease); }
+.eco-flow-step.is-lit{ color: var(--ink); border-color: var(--green); background: rgba(34,224,172,.08); }
+.eco-flow-step.is-lit .eco-flow-dot{ background: var(--green); box-shadow: 0 0 10px var(--green); }
+.eco-flow-arrow{ color: var(--ink-faint); }
+
+/* =================================================================
+   MODULES / LESSONS
+================================================================= */
+.module-head{ margin-bottom: 28px; }
+.module-tag{ display:inline-block; font-family: var(--font-mono); font-size: 11.5px; letter-spacing:.1em; text-transform:uppercase; padding: 5px 12px; border-radius:100px; background: rgba(77,107,255,.12); color: var(--blue-soft); border:1px solid rgba(77,107,255,.3); margin-bottom: 14px; }
+.module-tag--purple{ background: rgba(155,92,255,.12); color: var(--purple-soft); border-color: rgba(155,92,255,.3); }
+.module-tag--green{ background: rgba(34,224,172,.1); color: var(--green); border-color: rgba(34,224,172,.3); }
+.module-tag--gradient{ background: var(--grad-primary); color:#fff; border:none; }
+.module-head h2{ font-size: 26px; margin-bottom: 10px; }
+.module-head p{ color: var(--ink-dim); font-size: 14.5px; max-width: 68ch; margin-bottom: 16px; }
+.module-meta{ display:flex; gap: 18px; font-size: 12.5px; color: var(--ink-faint); margin-bottom: 18px; font-family: var(--font-mono); }
+
+.lesson-list{ display:flex; flex-direction:column; gap: 14px; }
+.lesson-card{ border-radius: var(--radius-lg); border:1px solid var(--border); background: var(--panel); overflow:hidden; }
+.lesson-head{ display:flex; align-items:center; gap: 16px; padding: 18px 22px; cursor:pointer; }
+.lesson-num{ width: 34px; height:34px; border-radius:10px; background: var(--panel-strong); display:flex; align-items:center; justify-content:center; font-family: var(--font-mono); font-size:13px; flex-shrink:0; }
+.lesson-card.is-done .lesson-num{ background: var(--green); color: var(--void); }
+.lesson-title-wrap{ flex:1; min-width:0; }
+.lesson-title-wrap h4{ font-size: 15.5px; font-weight:600; }
+.lesson-title-wrap span{ font-size:12px; color: var(--ink-faint); }
+.lesson-chevron{ color: var(--ink-faint); transition: transform .3s var(--ease); flex-shrink:0; }
+.lesson-card.is-open .lesson-chevron{ transform: rotate(180deg); }
+
+.lesson-body{ max-height:0; overflow:hidden; transition: max-height .4s var(--ease); }
+.lesson-card.is-open .lesson-body{ max-height: 900px; }
+.lesson-body-inner{ padding: 0 22px 22px; display:flex; flex-direction:column; gap: 16px; }
+.lesson-block{ background: rgba(255,255,255,.03); border-radius: var(--radius-md); padding: 16px 18px; }
+.lesson-block h5{ font-family: var(--font-mono); font-size: 11px; text-transform:uppercase; letter-spacing:.08em; margin-bottom:8px; }
+.lesson-block p{ font-size: 14px; color: var(--ink-dim); line-height:1.55; }
+.lesson-block--resumo h5{ color: var(--blue-soft); }
+.lesson-block--dica{ border-left: 3px solid var(--green); }
+.lesson-block--dica h5{ color: var(--green); }
+.lesson-block--erro{ border-left: 3px solid #ff7a7a; }
+.lesson-block--erro h5{ color: #ff9a9a; }
+.lesson-block--checklist h5{ color: var(--purple-soft); margin-bottom: 4px; }
+
+.lesson-footer{ display:flex; justify-content:flex-end; }
+.lesson-done-btn{ display:flex; align-items:center; gap:8px; padding: 10px 18px; border-radius:100px; font-size:13.5px; font-weight:600; background: var(--panel-strong); border: 1px solid var(--border); transition: all .25s var(--ease); }
+.lesson-done-btn:hover{ background: rgba(34,224,172,.12); border-color: var(--green); color: var(--green); }
+.lesson-card.is-done .lesson-done-btn{ background: rgba(34,224,172,.14); border-color: var(--green); color: var(--green); }
+
+/* =================================================================
+   ACCORDION (módulo 2 / FAQ)
+================================================================= */
+.accordion{ display:flex; flex-direction:column; gap:12px; }
+.acc-item{ border:1px solid var(--border); border-radius: var(--radius-md); background: var(--panel); overflow:hidden; }
+.acc-trigger{ width:100%; display:flex; justify-content:space-between; align-items:center; padding: 18px 22px; text-align:left; font-size:15px; font-weight:500; }
+.acc-icon{ font-family: var(--font-mono); color: var(--blue-soft); transition: transform .3s var(--ease); flex-shrink:0; margin-left: 16px; }
+.acc-item.is-open .acc-icon{ transform: rotate(45deg); }
+.acc-panel{ max-height:0; overflow:hidden; transition: max-height .4s var(--ease); }
+.acc-item.is-open .acc-panel{ max-height: 400px; }
+.acc-panel p{ padding: 0 22px 20px; color: var(--ink-dim); font-size: 14px; line-height:1.6; }
+.acc-panel ul{ padding: 0 22px 20px 40px; color: var(--ink-dim); font-size:13.5px; list-style: disc; display:flex; flex-direction:column; gap:6px;}
+
+/* =================================================================
+   FLOW DIAGRAMS (módulo 3 e 4)
+================================================================= */
+.flow-card{ overflow-x:auto; }
+.ai-flow, .full-flow{ display:flex; align-items:stretch; gap: 0; flex-wrap:wrap; }
+.flow-node{ display:flex; flex-direction:column; align-items:center; text-align:center; gap:10px; padding: 18px 16px; min-width: 130px; }
+.flow-node-icon{ width:44px; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center; background: var(--panel-strong); font-size: 18px; border:1px solid var(--border); }
+.flow-node span{ font-size:12.5px; color: var(--ink-dim); max-width: 110px; }
+.flow-arrow-v{ display:flex; align-items:center; justify-content:center; color: var(--ink-faint); font-size: 18px; padding: 0 6px; }
+
+.full-flow{ flex-direction:column; align-items:flex-start; gap: 0; }
+.full-flow .flow-step{ display:flex; align-items:center; gap:16px; padding: 12px 0; }
+.full-flow .flow-step-num{ width:30px; height:30px; border-radius:50%; background: var(--grad-primary); display:flex; align-items:center; justify-content:center; font-family: var(--font-mono); font-size:12.5px; flex-shrink:0; }
+.full-flow .flow-step-label{ font-size:14.5px; }
+.full-flow .flow-connector{ width:1px; height: 22px; background: var(--border); margin-left: 15px; }
+
+/* =================================================================
+   PRÁTICA
+================================================================= */
+.practice-grid{ display:grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-bottom: 4px; }
+.practice-card{ margin-bottom:0; }
+.practice-progress-card{ margin-top:22px; }
+#practice-progress-text{ margin-top:10px; font-size:12.5px; color: var(--ink-faint); font-family: var(--font-mono); }
+
+/* =================================================================
+   RECURSOS
+================================================================= */
+.resource-grid{ display:grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.resource-card{ margin-bottom:0; transition: transform .3s var(--ease), border-color .3s var(--ease); }
+.resource-card:hover{ transform: translateY(-4px); border-color: var(--blue-soft); }
+.resource-icon{ font-size: 22px; display:inline-flex; width:44px; height:44px; align-items:center; justify-content:center; border-radius:12px; background: var(--panel-strong); margin-bottom: 14px; }
+.resource-card h3{ font-size:16.5px; margin-bottom:8px; }
+.resource-card p{ font-size:13.5px; color: var(--ink-dim); margin-bottom: 16px; line-height:1.5; }
+.resource-link{ font-size:13.5px; font-weight:600; color: var(--blue-soft); }
+.resource-link:hover{ color: var(--purple-soft); }
+
+/* =================================================================
+   CERTIFICADO
+================================================================= */
+.cert-wrap{ display:flex; flex-direction:column; align-items:center; gap: 28px; }
+.cert-card{ position:relative; width:100%; max-width: 720px; padding: 0; overflow:hidden; border: 1px solid var(--border); }
+.cert-inner{ padding: 54px 50px; text-align:center; position:relative; z-index:1; background: radial-gradient(ellipse at top, rgba(155,92,255,.12), transparent 60%); }
+.cert-eyebrow{ font-family: var(--font-mono); font-size:11px; letter-spacing:.16em; text-transform:uppercase; color: var(--blue-soft); }
+.cert-course-name{ font-size: 34px; margin: 14px 0 6px; }
+.cert-desc{ color: var(--ink-dim); font-size:14px; margin-bottom: 26px; }
+.cert-divider{ width:60px; height:2px; background: var(--grad-primary); margin: 0 auto 26px; }
+.cert-awarded-to{ font-size:12px; color: var(--ink-faint); text-transform:uppercase; letter-spacing:.1em; margin-bottom:8px; }
+.cert-name{ font-family: var(--font-display); font-size: 24px; margin-bottom: 20px; }
+.cert-name-input{
+  display:block; width:100%; text-align:center; background:transparent; border:none;
+  border-bottom: 1px dashed var(--border);
+  font-family: var(--font-display); font-size: 24px; color: var(--ink);
+  padding: 4px 0 8px; margin: 0 auto; transition: border-color .25s var(--ease);
+}
+.cert-name-input:hover{ border-bottom-color: var(--blue-soft); }
+.cert-name-input:focus{ border-bottom-style: solid; border-bottom-color: var(--purple-soft); }
+.cert-name-hint{ display:block; font-size: 11px; color: var(--ink-faint); margin-bottom: 20px; font-family: var(--font-mono); letter-spacing: .04em; }
+.cert-note{ color: var(--ink-dim); font-size:13.5px; line-height:1.7; max-width: 46ch; margin: 0 auto; }
+.cert-seal{ margin: 30px auto 0; width:56px; height:56px; border-radius:50%; background: var(--grad-primary); display:flex; align-items:center; justify-content:center; font-size:24px; box-shadow: 0 0 30px rgba(155,92,255,.4); }
+
+.cert-lock-overlay{ position:absolute; inset:0; z-index:5; background: rgba(6,8,18,.82); backdrop-filter: blur(6px); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; text-align:center; padding: 30px; transition: opacity .4s var(--ease), visibility .4s var(--ease); }
+.cert-lock-icon{ font-size: 34px; }
+.cert-lock-overlay p{ color: var(--ink-dim); font-size:14px; max-width:34ch; }
+.cert-card.is-unlocked .cert-lock-overlay{ opacity:0; visibility:hidden; pointer-events:none; }
+
+/* =================================================================
+   RESOURCE MODAL
+================================================================= */
+.resource-modal-overlay{
+  position: fixed; inset:0; z-index: 210;
+  background: rgba(3,4,10,.65); backdrop-filter: blur(6px);
+  display:flex; align-items:center; justify-content:center;
+  opacity:0; visibility:hidden; transition: opacity .3s var(--ease), visibility .3s var(--ease);
+  padding: 20px;
+}
+.resource-modal-overlay.is-visible{ opacity:1; visibility:visible; }
+.resource-modal{
+  width: 100%; max-width: 460px; background: var(--navy-2); border:1px solid var(--border);
+  border-radius: var(--radius-lg); padding: 26px; box-shadow: 0 30px 70px -16px rgba(0,0,0,.6);
+  transform: translateY(16px); transition: transform .3s var(--ease);
+}
+.resource-modal-overlay.is-visible .resource-modal{ transform: translateY(0); }
+.resource-modal-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom: 16px; }
+.resource-modal-head h3{ font-size: 18px; }
+.resource-modal-close{ display:block; font-size:16px; color: var(--ink-dim); }
+.resource-modal-list{ display:flex; flex-direction:column; gap: 8px; }
+.resource-modal-list a{
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  padding: 13px 16px; border-radius: var(--radius-sm); border:1px solid var(--border);
+  background: var(--panel); font-size: 14px; transition: all .2s var(--ease);
+}
+.resource-modal-list a:hover{ border-color: var(--blue-soft); background: var(--panel-strong); }
+.resource-modal-list span.rm-arrow{ color: var(--blue-soft); }
+
+/* =================================================================
+   BADGE TOAST
+================================================================= */
+.badge-toast{
+  position: fixed; bottom: 26px; right: 26px; z-index: 200;
+  display:flex; align-items:center; gap:14px;
+  background: var(--navy-2); border:1px solid var(--border); border-radius: var(--radius-lg);
+  padding: 16px 22px; box-shadow: 0 20px 50px -12px rgba(0,0,0,.6);
+  transform: translateY(140%); opacity:0; transition: transform .5s var(--ease), opacity .5s var(--ease);
+  max-width: 320px;
+}
+.badge-toast.is-visible{ transform: translateY(0); opacity:1; }
+.badge-toast-icon{ font-size: 26px; }
+.badge-toast strong{ display:block; font-size:14px; margin-bottom:2px; }
+.badge-toast p{ font-size:12.5px; color: var(--ink-dim); }
+
+/* =================================================================
+   SCROLL REVEAL util
+================================================================= */
+.reveal{ opacity:0; transform: translateY(24px); transition: opacity .7s var(--ease), transform .7s var(--ease); }
+.reveal.is-visible{ opacity:1; transform:none; }
+
+/* =================================================================
+   RESPONSIVE
+================================================================= */
+@media (max-width: 1080px){
+  .hero-content{ grid-template-columns: 1fr; text-align:left; }
+  .hero-illustration{ order:-1; max-width: 340px; margin: 0 auto 20px; }
+  .dash-grid{ grid-template-columns: 1fr; }
+  .practice-grid, .resource-grid{ grid-template-columns: repeat(2,1fr); }
+}
+
+@media (max-width: 760px){
+  .topbar{ padding: 20px 0; }
+  .view--hero{ padding: 0 5vw 40px; }
+  .hero-title{ max-width: none; }
+  .hero-stats{ gap: 22px; }
+
+  .sidebar{ position: fixed; left:0; top:0; transform: translateX(-100%); transition: transform .35s var(--ease); box-shadow: 30px 0 60px rgba(0,0,0,.4); }
+  .sidebar.is-open{ transform: translateX(0); }
+  .sidebar-close{ display:block; }
+  .sidebar-overlay.is-visible{ display:block; }
+  .icon-btn{ display:block; }
+
+  .main-topbar{ padding: 16px 18px; }
+  .content-scroll{ padding: 22px 18px 90px; }
+  .practice-grid, .resource-grid{ grid-template-columns: 1fr; }
+  .cert-inner{ padding: 40px 24px; }
+  .badge-toast{ left:16px; right:16px; max-width:none; }
+}
+
+</style>
+</head>
+<body>
+
+<!-- ============ LOADER ============ -->
+<div class="loader" id="loader">
+  <div class="loader-node loader-node--a"></div>
+  <div class="loader-node loader-node--b"></div>
+  <div class="loader-node loader-node--c"></div>
+  <span class="loader-label">carregando o método<span class="dots">...</span></span>
+</div>
+
+<!-- ============ HERO / LANDING ============ -->
+<section id="view-hero" class="view view--hero is-active">
+  <div class="hero-bg">
+    <div class="hero-grid"></div>
+    <div class="glow glow--blue"></div>
+    <div class="glow glow--purple"></div>
+  </div>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">V.A.i</span>
+    </div>
+    <button class="btn btn--ghost" id="btn-enter-top">Entrar na plataforma</button>
+  </header>
+
+  <div class="hero-content">
+    <div class="hero-copy">
+      <p class="eyebrow"><span class="eyebrow-dot"></span> Método V.A.i</p>
+      <h1 class="hero-title">Vendas <span class="grad-text">Automatizadas</span> com Inteligência Artificial.</h1>
+      <p class="hero-sub">Transforme seu WhatsApp em uma máquina de vendas automatizadas utilizando Inteligência Artificial.</p>
+      <div class="hero-actions">
+        <button class="btn btn--primary" id="btn-start-course">
+          <span>Começar Curso</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <a href="#" class="btn btn--text" id="btn-see-flow">Ver como funciona ↓</a>
+      </div>
+      <div class="hero-stats">
+        <div class="hero-stat"><strong>4</strong><span>módulos práticos</span></div>
+        <div class="hero-stat"><strong>24</strong><span>aulas guiadas</span></div>
+        <div class="hero-stat"><strong>100%</strong><span>mão na massa</span></div>
+      </div>
+    </div>
+
+    <div class="hero-illustration" aria-hidden="true">
+      <svg viewBox="0 0 520 520" class="ecosystem-svg" id="hero-ecosystem">
+        <!-- connecting paths -->
+        <path class="eco-path" d="M 260 90 L 130 190" />
+        <path class="eco-path" d="M 260 90 L 390 190" />
+        <path class="eco-path" d="M 130 190 L 130 330" />
+        <path class="eco-path" d="M 390 190 L 390 330" />
+        <path class="eco-path" d="M 130 330 L 260 420" />
+        <path class="eco-path" d="M 390 330 L 260 420" />
+
+        <!-- pulse dots animated along paths via CSS offset-path fallback: separate animated circles -->
+        <circle class="eco-pulse" r="4" />
+        <circle class="eco-pulse eco-pulse--delay1" r="4" />
+        <circle class="eco-pulse eco-pulse--delay2" r="4" />
+
+        <!-- node: empresário / notebook (center top) -->
+        <g class="eco-node" transform="translate(260,90)">
+          <circle r="46" class="eco-node-bg eco-node-bg--blue"/>
+          <path d="M-18 -6 h36 v22 h-36 z M-22 16 h44" stroke="#EAF0FF" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <circle cx="0" cy="-16" r="7" fill="#EAF0FF"/>
+        </g>
+        <text x="260" y="150" class="eco-label" text-anchor="middle">Empresário</text>
+
+        <!-- node: whatsapp -->
+        <g class="eco-node" transform="translate(130,190)">
+          <circle r="42" class="eco-node-bg eco-node-bg--green"/>
+          <path d="M-13 12 l4 -11 a15 15 0 1 1 9 8 z" fill="#EAF0FF"/>
+        </g>
+        <text x="130" y="248" class="eco-label" text-anchor="middle">WhatsApp</text>
+
+        <!-- node: meta ads -->
+        <g class="eco-node" transform="translate(390,190)">
+          <circle r="42" class="eco-node-bg eco-node-bg--purple"/>
+          <path d="M-16 10 l10 -20 l8 12 l6 -8 l8 16 z" fill="#EAF0FF"/>
+        </g>
+        <text x="390" y="248" class="eco-label" text-anchor="middle">Meta Ads</text>
+
+        <!-- node: IA -->
+        <g class="eco-node" transform="translate(130,330)">
+          <circle r="42" class="eco-node-bg eco-node-bg--blue"/>
+          <circle r="14" fill="none" stroke="#EAF0FF" stroke-width="2.5"/>
+          <circle r="3.5" fill="#EAF0FF"/>
+          <circle cx="18" cy="0" r="3" fill="#EAF0FF"/>
+          <circle cx="-18" cy="0" r="3" fill="#EAF0FF"/>
+          <circle cx="0" cy="18" r="3" fill="#EAF0FF"/>
+          <circle cx="0" cy="-18" r="3" fill="#EAF0FF"/>
+        </g>
+        <text x="130" y="388" class="eco-label" text-anchor="middle">Agente IA</text>
+
+        <!-- node: automação -->
+        <g class="eco-node" transform="translate(390,330)">
+          <circle r="42" class="eco-node-bg eco-node-bg--green"/>
+          <path d="M0 -16 a16 16 0 1 1 -11 27" fill="none" stroke="#EAF0FF" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M-11 27 l-6 -10 l12 -2 z" fill="#EAF0FF"/>
+        </g>
+        <text x="390" y="388" class="eco-label" text-anchor="middle">Automação</text>
+
+        <!-- node: venda -->
+        <g class="eco-node eco-node--final" transform="translate(260,420)">
+          <circle r="50" class="eco-node-bg eco-node-bg--gradient"/>
+          <path d="M-16 0 l10 10 l20 -22" stroke="#0B0E1A" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        </g>
+        <text x="260" y="486" class="eco-label eco-label--final" text-anchor="middle">Venda Fechada</text>
+      </svg>
+    </div>
+  </div>
+
+  <div class="scroll-cue">
+    <span></span>
+  </div>
+</section>
+
+<!-- ============ APP SHELL (dashboard + módulos) ============ -->
+<div id="view-app" class="view view--app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-top">
+      <span class="brand-mark">V.A.i</span>
+      <button class="sidebar-close" id="sidebar-close" aria-label="Fechar menu">✕</button>
+    </div>
+
+    <nav class="sidebar-nav">
+      <button class="nav-item" data-target="dashboard">
+        <span class="nav-icon">▤</span> Painel do aluno
+      </button>
+      <p class="nav-section-label">Módulos</p>
+      <button class="nav-item" data-target="modulo-1">
+        <span class="nav-icon nav-icon--num">1</span> WhatsApp Business
+      </button>
+      <button class="nav-item" data-target="modulo-2">
+        <span class="nav-icon nav-icon--num">2</span> Tráfego Pago
+      </button>
+      <button class="nav-item" data-target="modulo-3">
+        <span class="nav-icon nav-icon--num">3</span> Agentes de IA
+      </button>
+      <button class="nav-item" data-target="modulo-4">
+        <span class="nav-icon nav-icon--num">4</span> Método V.A.i
+      </button>
+      <p class="nav-section-label">Extras</p>
+      <button class="nav-item" data-target="pratica">
+        <span class="nav-icon">◎</span> Coloque em prática
+      </button>
+      <button class="nav-item" data-target="recursos">
+        <span class="nav-icon">▣</span> Recursos extras
+      </button>
+      <button class="nav-item" data-target="faq">
+        <span class="nav-icon">?</span> Perguntas frequentes
+      </button>
+      <button class="nav-item" data-target="certificado">
+        <span class="nav-icon">✦</span> Certificado
+      </button>
+    </nav>
+
+    <div class="sidebar-progress">
+      <div class="sidebar-progress-head">
+        <span>Progresso geral</span>
+        <span id="sidebar-progress-pct">0%</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="sidebar-progress-fill"></div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+  <!-- MAIN CONTENT -->
+  <main class="main">
+    <header class="main-topbar">
+      <button class="icon-btn" id="btn-open-sidebar" aria-label="Abrir menu">☰</button>
+      <div class="breadcrumb" id="breadcrumb">Painel do aluno</div>
+      <div class="main-topbar-right">
+        <div class="mini-progress" title="Progresso geral">
+          <svg viewBox="0 0 36 36" class="mini-progress-ring">
+            <path class="mini-progress-bg" d="M18 2 a16 16 0 1 1 0 32 a16 16 0 1 1 0 -32"/>
+            <path class="mini-progress-bar" id="mini-progress-bar" d="M18 2 a16 16 0 1 1 0 32 a16 16 0 1 1 0 -32"/>
+          </svg>
+          <span id="mini-progress-text">0%</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="content-scroll">
+
+      <!-- ===== DASHBOARD ===== -->
+      <section class="panel is-active" data-panel="dashboard">
+        <div class="panel-head">
+          <h2>Bem-vindo de volta 👋</h2>
+          <p>Este é o seu painel. Acompanhe seu progresso pelo Método V.A.i.</p>
+        </div>
+
+        <div class="dash-grid">
+          <div class="glass-card dash-card-big">
+            <div class="dash-big-head">
+              <span class="label-eyebrow">Progresso do curso</span>
+              <span class="dash-big-pct" id="dash-pct">0%</span>
+            </div>
+            <div class="progress-track progress-track--lg">
+              <div class="progress-fill" id="dash-progress-fill"></div>
+            </div>
+            <div class="dash-big-foot">
+              <div><strong id="dash-modules-done">0</strong><span>de 4 módulos</span></div>
+              <div><strong id="dash-lessons-done">0</strong><span>de 24 aulas</span></div>
+              <div><strong id="dash-time-left">~5h</strong><span>restantes</span></div>
+            </div>
+          </div>
+
+          <div class="glass-card dash-card-next">
+            <span class="label-eyebrow">Próxima aula</span>
+            <h3 id="dash-next-title">Foto de perfil profissional</h3>
+            <p id="dash-next-module">Módulo 1 · Configuração do WhatsApp Business</p>
+            <button class="btn btn--primary btn--sm" id="dash-next-btn">Continuar <span>→</span></button>
+          </div>
+        </div>
+
+        <div class="glass-card dash-checklist-card">
+          <span class="label-eyebrow">Checklist geral</span>
+          <ul class="checklist" id="dashboard-checklist">
+            <li data-check="cl-perfil"><label><input type="checkbox" data-check-id="cl-perfil"><span>Configurar foto de perfil e capa</span></label></li>
+            <li data-check="cl-catalogo"><label><input type="checkbox" data-check-id="cl-catalogo"><span>Criar catálogo de produtos/serviços</span></label></li>
+            <li data-check="cl-campanha"><label><input type="checkbox" data-check-id="cl-campanha"><span>Configurar horários e mensagens automáticas</span></label></li>
+            <li data-check="cl-instagram"><label><input type="checkbox" data-check-id="cl-instagram"><span>Vincular Instagram e Facebook</span></label></li>
+            <li data-check="cl-primeira-campanha"><label><input type="checkbox" data-check-id="cl-primeira-campanha"><span>Criar primeira campanha no Meta Ads</span></label></li>
+            <li data-check="cl-agente"><label><input type="checkbox" data-check-id="cl-agente"><span>Configurar primeiro Agente de IA</span></label></li>
+          </ul>
+        </div>
+
+        <div class="glass-card">
+          <span class="label-eyebrow">Ecossistema V.A.i</span>
+          <p class="eco-mini-caption">Conforme você avança, cada etapa do fluxo se acende.</p>
+          <div class="eco-flow" id="eco-flow-dashboard">
+            <div class="eco-flow-step" data-stage="ads"><span class="eco-flow-dot"></span>Meta Ads</div>
+            <div class="eco-flow-arrow">→</div>
+            <div class="eco-flow-step" data-stage="whats"><span class="eco-flow-dot"></span>WhatsApp</div>
+            <div class="eco-flow-arrow">→</div>
+            <div class="eco-flow-step" data-stage="ia"><span class="eco-flow-dot"></span>Agente IA</div>
+            <div class="eco-flow-arrow">→</div>
+            <div class="eco-flow-step" data-stage="catalogo"><span class="eco-flow-dot"></span>Catálogo</div>
+            <div class="eco-flow-arrow">→</div>
+            <div class="eco-flow-step" data-stage="venda"><span class="eco-flow-dot"></span>Venda</div>
+            <div class="eco-flow-arrow">→</div>
+            <div class="eco-flow-step" data-stage="pos"><span class="eco-flow-dot"></span>Pós-venda</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== MÓDULO 1 ===== -->
+      <section class="panel" data-panel="modulo-1">
+        <div class="module-head">
+          <span class="module-tag">Módulo 1</span>
+          <h2>Configuração completa do WhatsApp Business</h2>
+          <p>O alicerce de todo o método. Um WhatsApp Business mal configurado derruba a taxa de conversão antes mesmo do Agente de IA entrar em ação.</p>
+          <div class="module-meta">
+            <span>⏱ 70 min</span>
+            <span>● Nível iniciante</span>
+            <span>7 aulas</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill module-progress-fill" data-module="1"></div>
+          </div>
+        </div>
+
+        <div class="lesson-list" data-module-lessons="1">
+          <!-- lessons injected/expanded below as static cards -->
+        </div>
+      </section>
+
+      <!-- ===== MÓDULO 2 ===== -->
+      <section class="panel" data-panel="modulo-2">
+        <div class="module-head">
+          <span class="module-tag module-tag--purple">Módulo 2</span>
+          <h2>Tráfego Pago</h2>
+          <p>Entenda a diferença entre impulsionar e anunciar de verdade — e como colocar seu WhatsApp na frente de quem já quer comprar.</p>
+          <div class="module-meta">
+            <span>⏱ 90 min</span>
+            <span>●● Nível intermediário</span>
+            <span>9 tópicos</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill module-progress-fill" data-module="2"></div>
+          </div>
+        </div>
+
+        <div class="accordion" id="accordion-modulo-2"></div>
+      </section>
+
+      <!-- ===== MÓDULO 3 ===== -->
+      <section class="panel" data-panel="modulo-3">
+        <div class="module-head">
+          <span class="module-tag module-tag--green">Módulo 3</span>
+          <h2>Agentes de Inteligência Artificial</h2>
+          <p>A peça que faz o método ser automatizado de verdade: um vendedor digital que atende, qualifica e vende 24 horas por dia.</p>
+          <div class="module-meta">
+            <span>⏱ 80 min</span>
+            <span>●● Nível intermediário</span>
+            <span>6 aulas</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill module-progress-fill" data-module="3"></div>
+          </div>
+        </div>
+
+        <div class="lesson-list" data-module-lessons="3"></div>
+
+        <div class="glass-card flow-card">
+          <span class="label-eyebrow">Fluxograma do atendimento</span>
+          <div class="ai-flow" id="ai-flow-diagram"></div>
+        </div>
+      </section>
+
+      <!-- ===== MÓDULO 4 ===== -->
+      <section class="panel" data-panel="modulo-4">
+        <div class="module-head">
+          <span class="module-tag module-tag--gradient">Módulo 4</span>
+          <h2>Método V.A.i — conectando tudo</h2>
+          <p>Aqui as três engrenagens se encontram. Este é o fluxo completo que transforma um anúncio em uma venda recorrente.</p>
+          <div class="module-meta">
+            <span>⏱ 45 min</span>
+            <span>●●● Nível avançado</span>
+            <span>2 aulas</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill module-progress-fill" data-module="4"></div>
+          </div>
+        </div>
+
+        <div class="glass-card flow-card">
+          <span class="label-eyebrow">Fluxo completo do Método V.A.i</span>
+          <div class="full-flow" id="full-flow-diagram"></div>
+        </div>
+
+        <div class="lesson-list" data-module-lessons="4"></div>
+      </section>
+
+      <!-- ===== COLOQUE EM PRÁTICA ===== -->
+      <section class="panel" data-panel="pratica">
+        <div class="panel-head">
+          <h2>Coloque em prática</h2>
+          <p>Teoria sem execução não vende. Marque cada item conforme for aplicando no seu próprio negócio.</p>
+        </div>
+
+        <div class="practice-grid">
+          <div class="glass-card practice-card">
+            <span class="module-tag">Módulo 1</span>
+            <ul class="checklist">
+              <li><label><input type="checkbox" data-check-id="pr-foto"><span>Configure sua foto de perfil e capa</span></label></li>
+              <li><label><input type="checkbox" data-check-id="pr-catalogo"><span>Crie seu catálogo completo</span></label></li>
+              <li><label><input type="checkbox" data-check-id="pr-horario"><span>Configure horário de funcionamento</span></label></li>
+              <li><label><input type="checkbox" data-check-id="pr-instagram"><span>Vincule Instagram e Facebook</span></label></li>
+            </ul>
+          </div>
+          <div class="glass-card practice-card">
+            <span class="module-tag module-tag--purple">Módulo 2</span>
+            <ul class="checklist">
+              <li><label><input type="checkbox" data-check-id="pr-campanha"><span>Crie sua primeira campanha no Meta Ads</span></label></li>
+              <li><label><input type="checkbox" data-check-id="pr-pixel"><span>Instale o Pixel no seu site ou catálogo</span></label></li>
+              <li><label><input type="checkbox" data-check-id="pr-publico"><span>Defina o público da sua primeira campanha</span></label></li>
+            </ul>
+          </div>
+          <div class="glass-card practice-card">
+            <span class="module-tag module-tag--green">Módulo 3</span>
+            <ul class="checklist">
+              <li><label><input type="checkbox" data-check-id="pr-agente"><span>Configure seu primeiro Agente de IA</span></label></li>
+              <li><label><input type="checkbox" data-check-id="pr-qualificacao"><span>Escreva o fluxo de qualificação do agente</span></label></li>
+              <li><label><input type="checkbox" data-check-id="pr-integra"><span>Integre o agente ao seu WhatsApp</span></label></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="glass-card practice-progress-card">
+          <span class="label-eyebrow">Seu progresso na prática</span>
+          <div class="progress-track progress-track--lg">
+            <div class="progress-fill" id="practice-progress-fill"></div>
+          </div>
+          <p id="practice-progress-text">0 de 10 ações concluídas</p>
+        </div>
+      </section>
+
+      <!-- ===== RECURSOS EXTRAS ===== -->
+      <section class="panel" data-panel="recursos">
+        <div class="panel-head">
+          <h2>Recursos extras</h2>
+          <p>Materiais de apoio para você aplicar o método sem travar em nenhuma etapa.</p>
+        </div>
+
+        <div class="resource-grid">
+          <div class="glass-card resource-card">
+            <span class="resource-icon">▤</span>
+            <h3>Checklist para download</h3>
+            <p>Todos os checklists do curso reunidos em um só lugar, prontos para imprimir.</p>
+            <a href="#" class="resource-link" data-resource="checklist">Baixar checklist →</a>
+          </div>
+          <div class="glass-card resource-card">
+            <span class="resource-icon">▦</span>
+            <h3>PDFs de apoio</h3>
+            <p>Guias resumidos de cada módulo para consulta rápida, sem precisar reassistir a aula.</p>
+            <a href="#" class="resource-link" data-resource="pdfs">Ver PDFs →</a>
+          </div>
+          <div class="glass-card resource-card">
+            <span class="resource-icon">⛓</span>
+            <h3>Links úteis</h3>
+            <p>Meta Business Suite, WhatsApp Business, GPTMaker e outras ferramentas citadas no curso.</p>
+            <a href="#" class="resource-link" data-resource="links">Acessar links →</a>
+          </div>
+          <div class="glass-card resource-card">
+            <span class="resource-icon">✎</span>
+            <h3>Modelos prontos</h3>
+            <p>Modelos de mensagens de saudação, ausência e respostas rápidas prontos para copiar.</p>
+            <a href="#" class="resource-link" data-resource="modelos">Ver modelos →</a>
+          </div>
+          <div class="glass-card resource-card">
+            <span class="resource-icon">✦</span>
+            <h3>Prompts prontos</h3>
+            <p>Prompts testados para configurar seu Agente de IA em minutos, sem escrever do zero.</p>
+            <a href="#" class="resource-link" data-resource="prompts">Ver prompts →</a>
+          </div>
+          <div class="glass-card resource-card">
+            <span class="resource-icon">⚙</span>
+            <h3>Ferramentas recomendadas</h3>
+            <p>A lista de ferramentas que realmente usamos para montar o ecossistema V.A.i.</p>
+            <a href="#" class="resource-link" data-resource="ferramentas">Ver ferramentas →</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== FAQ ===== -->
+      <section class="panel" data-panel="faq">
+        <div class="panel-head">
+          <h2>Perguntas frequentes</h2>
+          <p>As dúvidas mais comuns de quem está começando a automatizar as vendas.</p>
+        </div>
+
+        <div class="accordion" id="accordion-faq">
+          <div class="acc-item">
+            <button class="acc-trigger">
+              <span>Preciso saber programar para configurar um Agente de IA?</span>
+              <span class="acc-icon">+</span>
+            </button>
+            <div class="acc-panel"><p>Não. O método utiliza plataformas gerenciadas, então a configuração é feita por texto e regras de negócio, sem escrever código.</p></div>
+          </div>
+          <div class="acc-item">
+            <button class="acc-trigger">
+              <span>Qual a diferença entre impulsionar e Meta Ads de verdade?</span>
+              <span class="acc-icon">+</span>
+            </button>
+            <div class="acc-panel"><p>Impulsionar é um atalho simplificado dentro do Instagram, com poucas opções de otimização. O Meta Ads Manager dá acesso a objetivo, público, criativos e orçamento de forma muito mais precisa — é isso que ensinamos no Módulo 2.</p></div>
+          </div>
+          <div class="acc-item">
+            <button class="acc-trigger">
+              <span>Preciso ter uma equipe de vendas para aplicar o método?</span>
+              <span class="acc-icon">+</span>
+            </button>
+            <div class="acc-panel"><p>Não. O Agente de IA foi desenhado justamente para autônomos e pequenos empresários que ainda não têm equipe, cobrindo o atendimento inicial e a qualificação.</p></div>
+          </div>
+          <div class="acc-item">
+            <button class="acc-trigger">
+              <span>Em quanto tempo consigo aplicar o método no meu negócio?</span>
+              <span class="acc-icon">+</span>
+            </button>
+            <div class="acc-panel"><p>A maioria dos alunos configura o WhatsApp Business e o primeiro Agente de IA em uma semana, estudando cerca de uma hora por dia.</p></div>
+          </div>
+          <div class="acc-item">
+            <button class="acc-trigger">
+              <span>O certificado tem validade oficial?</span>
+              <span class="acc-icon">+</span>
+            </button>
+            <div class="acc-panel"><p>O certificado comprova a conclusão do Método V.A.i e serve como registro de portfólio, sem vínculo com órgãos regulamentadores.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== CERTIFICADO ===== -->
+      <section class="panel" data-panel="certificado">
+        <div class="panel-head">
+          <h2>Certificado</h2>
+          <p>Ao concluir todos os módulos, seu certificado é desbloqueado automaticamente.</p>
+        </div>
+
+        <div class="cert-wrap">
+          <div class="glass-card cert-card" id="cert-card">
+            <div class="cert-lock-overlay" id="cert-lock-overlay">
+              <span class="cert-lock-icon">🔒</span>
+              <p>Conclua os 4 módulos para desbloquear seu certificado.</p>
+            </div>
+            <div class="cert-inner">
+              <span class="cert-eyebrow">Certificado de conclusão</span>
+              <h3 class="cert-course-name">Método V.A.i</h3>
+              <p class="cert-desc">Vendas Automatizadas com Inteligência Artificial</p>
+              <div class="cert-divider"></div>
+              <p class="cert-awarded-to">Concedido a</p>
+              <input type="text" class="cert-name-input" id="cert-name-input" value="Seu Nome Aqui" maxlength="60" aria-label="Clique para editar o nome no certificado">
+              <span class="cert-name-hint">clique no nome acima para editar</span>
+              <p class="cert-note">por concluir com êxito os 4 módulos do método,<br>demonstrando domínio em WhatsApp Business, Tráfego Pago e Agentes de Inteligência Artificial.</p>
+              <div class="cert-seal">✦</div>
+            </div>
+          </div>
+          <button class="btn btn--primary" id="btn-emit-cert">Emitir e baixar certificado</button>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<!-- ============ RESOURCE MODAL ============ -->
+<div class="resource-modal-overlay" id="resource-modal-overlay">
+  <div class="resource-modal">
+    <div class="resource-modal-head">
+      <h3 id="resource-modal-title">Links úteis</h3>
+      <button class="icon-btn resource-modal-close" id="resource-modal-close" aria-label="Fechar">✕</button>
+    </div>
+    <ul class="resource-modal-list" id="resource-modal-list"></ul>
+  </div>
+</div>
+
+<!-- ============ ACHIEVEMENT TOAST ============ -->
+<div class="badge-toast" id="badge-toast">
+  <span class="badge-toast-icon">🏅</span>
+  <div>
+    <strong id="badge-toast-title">Conquista desbloqueada</strong>
+    <p id="badge-toast-desc">Módulo concluído</p>
+  </div>
+</div>
+
+<script>
+/* =========================================================================
+   MÉTODO V.A.i — script.js
+   Dados dos módulos + toda a interatividade (navegação, progresso,
+   checklists, accordion, badges, certificado). Tudo salvo em localStorage.
+========================================================================= */
+
+(function(){
+  "use strict";
+
+  const STORAGE_KEY = "vai_method_progress_v1";
+
+  /* -------------------------------------------------------------------
+     DADOS DOS MÓDULOS
+  ------------------------------------------------------------------- */
+  const MODULE1_LESSONS = [
+    {
+      id: "m1-1", title: "Foto de perfil e foto de capa",
+      resumo: "A primeira impressão do seu negócio acontece antes de qualquer mensagem: é a foto de perfil e a capa. Elas precisam comunicar profissionalismo em menos de 2 segundos.",
+      dica: "Use um logotipo nítido e centralizado na foto de perfil — ela aparece em miniatura, então detalhes pequenos se perdem.",
+      erro: "Usar foto pessoal ou print de baixa qualidade passa a imagem de perfil amador e reduz a confiança do cliente antes mesmo da conversa começar.",
+      checklist: ["Definir foto de perfil em alta resolução", "Criar imagem de capa alinhada à identidade visual"]
+    },
+    {
+      id: "m1-2", title: "Nome comercial e descrição",
+      resumo: "O nome comercial é o que aparece no topo da conversa. A descrição é o resumo que convence o cliente de que ele está no lugar certo.",
+      dica: "Inclua na descrição o principal benefício que você entrega, não apenas o que você vende.",
+      erro: "Deixar a descrição genérica ('Vendemos produtos de qualidade') não diferencia seu negócio de nenhum concorrente.",
+      checklist: ["Definir nome comercial oficial", "Escrever descrição curta com benefício claro"]
+    },
+    {
+      id: "m1-3", title: "Endereço e horário de funcionamento",
+      resumo: "Mesmo negócios 100% online se beneficiam de transmitir endereço e horário: isso reduz a sensação de risco na cabeça do cliente.",
+      dica: "Configure o horário de funcionamento real — é ele que ativa a mensagem de ausência automaticamente fora do expediente.",
+      erro: "Deixar o horário em branco faz a mensagem de ausência nunca disparar, mesmo de madrugada.",
+      checklist: ["Cadastrar endereço (ou área de atendimento)", "Configurar horário de funcionamento"]
+    },
+    {
+      id: "m1-4", title: "Catálogo: produtos e serviços",
+      resumo: "O catálogo é sua vitrine dentro do WhatsApp. Um catálogo completo permite que o Agente de IA envie produtos automaticamente durante a conversa.",
+      dica: "Padronize o formato das fotos do catálogo — isso eleva a percepção de valor tanto quanto o preço.",
+      erro: "Catálogos com poucos itens ou fotos inconsistentes fazem o cliente desconfiar da seriedade do negócio.",
+      checklist: ["Cadastrar todos os produtos/serviços", "Padronizar fotos e descrições do catálogo"]
+    },
+    {
+      id: "m1-5", title: "Respostas rápidas e mensagens automáticas",
+      resumo: "Respostas rápidas economizam tempo em perguntas repetidas. As mensagens de saudação e ausência garantem que ninguém fique sem resposta.",
+      dica: "Escreva a mensagem de saudação como se fosse a primeira fala de um vendedor bem treinado — direta e acolhedora.",
+      erro: "Mensagens de ausência genéricas ('Retornaremos em breve') sem prazo definido aumentam a ansiedade do cliente.",
+      checklist: ["Criar respostas rápidas para as 5 perguntas mais comuns", "Configurar mensagem de saudação e de ausência"]
+    },
+    {
+      id: "m1-6", title: "Etiquetas e organização de contatos",
+      resumo: "Etiquetas permitem classificar conversas por estágio (novo lead, negociando, cliente). Isso organiza o funil mesmo antes de existir um Agente de IA.",
+      dica: "Crie no máximo 5 a 6 etiquetas — categorias demais tornam a organização inútil no dia a dia.",
+      erro: "Não etiquetar as conversas faz você perder o histórico de quem já comprou e quem ainda está decidindo.",
+      checklist: ["Criar etiquetas por estágio do funil", "Aplicar etiquetas nas conversas existentes"]
+    },
+    {
+      id: "m1-7", title: "Links, redes e como conectar tudo",
+      resumo: "Vincular e-mail, site, Instagram e Facebook ao WhatsApp Business fecha o ciclo: qualquer canal leva o cliente para a mesma conversa automatizada.",
+      dica: "Use o mesmo link de WhatsApp em todas as bios das redes sociais — simplifica métricas e teste de campanhas.",
+      erro: "Deixar redes sociais sem o link direto do WhatsApp obriga o cliente a procurar como falar com você, e ele desiste no caminho.",
+      checklist: ["Vincular e-mail e site", "Vincular Instagram e Facebook ao WhatsApp Business"]
+    }
+  ];
+
+  const MODULE2_TOPICS = [
+    { id: "m2-1", title: "O que é Meta Ads", body: "Meta Ads é a plataforma de anúncios do Instagram e Facebook, com acesso completo a objetivo de campanha, segmentação de público, formatos de criativo e controle fino de orçamento." },
+    { id: "m2-2", title: "O que é impulsionar publicação", body: "Impulsionar é a versão simplificada de anúncio, feita direto pelo aplicativo, com opções limitadas de segmentação e objetivo — pensada para quem quer velocidade, não performance." },
+    { id: "m2-3", title: "Diferença entre impulsionar e Meta Ads", body: "Impulsionar prioriza simplicidade; o Meta Ads Manager prioriza controle. A diferença aparece no custo por resultado: campanhas bem estruturadas no Ads Manager custam menos por cliente conquistado." },
+    { id: "m2-4", title: "Quando utilizar cada um", body: "Impulsionar serve para testes rápidos de conteúdo ou orçamentos muito baixos. O Meta Ads Manager é o caminho correto sempre que o objetivo é gerar vendas de forma consistente e escalável." },
+    { id: "m2-5", title: "Objetivo, campanha, conjunto e anúncio", body: "Toda campanha se organiza em três camadas: campanha (objetivo, ex. mensagens no WhatsApp), conjunto de anúncios (público e orçamento) e anúncio (o criativo que a pessoa vê)." },
+    { id: "m2-6", title: "Pixel: o rastreador de resultados", body: "O Pixel é o código que informa ao Meta quais ações acontecem depois do clique — essencial para o algoritmo aprender a encontrar mais pessoas parecidas com quem compra." },
+    { id: "m2-7", title: "Público: quem vai ver seu anúncio", body: "Público bem definido combina localização, interesses e comportamento. Públicos amplos demais desperdiçam verba; públicos estreitos demais limitam o alcance do algoritmo." },
+    { id: "m2-8", title: "Criativos que geram resultado", body: "O criativo (imagem, vídeo ou carrossel) é responsável pela maior parte da performance de uma campanha — mais até do que a segmentação, em muitos casos." },
+    { id: "m2-9", title: "Verba, orçamento e boas práticas", body: "Comece com orçamentos pequenos e testáveis, evite pausar campanhas nas primeiras 48 horas de aprendizado, e monitore custo por mensagem iniciada — não apenas cliques." }
+  ];
+
+  const MODULE3_LESSONS = [
+    {
+      id: "m3-1", title: "IA, Agente de IA e Chatbot: as diferenças",
+      resumo: "Chatbots seguem árvores de decisão fixas. IA generativa entende linguagem livre. Um Agente de IA vai além: combina compreensão de linguagem com regras de negócio, memória da conversa e ações práticas, como consultar catálogo ou agendar.",
+      dica: "Ao apresentar a solução para um cliente, explique sempre em termos de resultado ('atende e qualifica sozinho'), não de tecnologia.",
+      erro: "Confundir chatbot de menu fixo com Agente de IA gera expectativa errada — e frustração quando o bot 'trava' fora do roteiro.",
+      checklist: ["Explicar a diferença entre chatbot e Agente de IA em uma frase", "Mapear quais tarefas o agente vai assumir no seu negócio"]
+    },
+    {
+      id: "m3-2", title: "Por que Agentes de IA são superiores",
+      resumo: "Um Agente de IA atende 24 horas, nunca perde a paciência, qualifica antes de encaminhar para um humano e trata todos os leads com o mesmo padrão de qualidade.",
+      dica: "Use o argumento do 'primeiro atendimento': a maioria das vendas se perde nos primeiros minutos sem resposta — é exatamente aí que o agente atua.",
+      erro: "Tratar o agente como 'só um extra' e não como parte central da operação limita o resultado que ele pode entregar.",
+      checklist: ["Listar horários em que hoje ninguém responde no WhatsApp", "Definir o que o agente deve resolver sozinho vs. escalar para humano"]
+    },
+    {
+      id: "m3-3", title: "Atendimento automático e respostas inteligentes",
+      resumo: "O agente interpreta a intenção da mensagem — mesmo com erros de digitação ou linguagem informal — e responde de forma natural, mantendo o tom da marca.",
+      dica: "Treine o agente com exemplos reais de conversas antigas do seu WhatsApp; isso melhora muito mais que instruções genéricas.",
+      erro: "Prompts vagos ('seja simpático e ajude o cliente') deixam o agente sem direção nas situações mais importantes: preço, prazo e fechamento.",
+      checklist: ["Reunir 10 a 20 conversas reais para treinar o agente", "Definir o tom de voz da marca em 3 adjetivos"]
+    },
+    {
+      id: "m3-4", title: "Qualificação de clientes e venda consultiva",
+      resumo: "Antes de falar de preço, o agente faz as perguntas certas — orçamento, urgência, necessidade — para só então recomendar a opção mais adequada, como um vendedor consultivo faria.",
+      dica: "Defina de 3 a 5 perguntas de qualificação fixas; elas viram o roteiro que o agente segue em toda conversa nova.",
+      erro: "Pular a qualificação e ir direto ao preço faz o cliente comparar apenas números, sem entender o valor da solução.",
+      checklist: ["Escrever de 3 a 5 perguntas de qualificação", "Definir critérios de quando recomendar cada produto/serviço"]
+    },
+    {
+      id: "m3-5", title: "Agendamento e integração com WhatsApp",
+      resumo: "Quando o negócio exige uma etapa presencial ou uma call, o agente consulta a agenda disponível e confirma o horário sem intervenção humana.",
+      dica: "Sincronize o agente com uma agenda real (Google Calendar, por exemplo) para eliminar o vai-e-vem de 'qual horário você tem?'.",
+      erro: "Agendar sem checar disponibilidade real gera conflitos de horário e queima a credibilidade do atendimento automatizado.",
+      checklist: ["Definir se o negócio precisa de agendamento automático", "Conectar agenda ao fluxo do agente, se aplicável"]
+    },
+    {
+      id: "m3-6", title: "Captura de leads, suporte e pós-venda 24h",
+      resumo: "O agente não some depois da venda: ele também captura dados de novos leads, tira dúvidas de suporte e conduz o pós-venda, mantendo o relacionamento ativo o tempo todo.",
+      dica: "Configure uma etapa de pós-venda automática (pesquisa de satisfação ou dica de uso do produto) — é onde a maioria dos negócios deixa dinheiro na mesa.",
+      erro: "Achar que o trabalho do agente termina no pagamento faz o negócio perder oportunidades de recompra e indicação.",
+      checklist: ["Definir os dados mínimos para capturar de um lead", "Criar uma mensagem de pós-venda automática"]
+    }
+  ];
+
+  const MODULE4_LESSONS = [
+    {
+      id: "m4-1", title: "O fluxo completo do Método V.A.i",
+      resumo: "Cliente vê o anúncio → clica → chega no WhatsApp → o Agente de IA atende, qualifica e responde dúvidas → mostra o catálogo → fecha a venda → conduz o pós-venda. Cada módulo anterior é uma peça desse fluxo único.",
+      dica: "Desenhe esse fluxo no papel com o nome real das suas ferramentas — isso deixa claro onde cada configuração dos módulos anteriores se encaixa.",
+      erro: "Configurar cada parte isoladamente (só anúncio, só WhatsApp, só agente) sem conectar as pontas é o motivo mais comum de o método 'não funcionar' na prática.",
+      checklist: ["Desenhar o fluxo completo com suas próprias ferramentas", "Testar o fluxo de ponta a ponta como se fosse um cliente"]
+    },
+    {
+      id: "m4-2", title: "Painel V.A.i: monitorando seu ecossistema",
+      resumo: "Com tudo conectado, o papel do empresário muda: de responder mensagens para observar métricas — custo por lead, taxa de qualificação, taxa de fechamento — e ajustar o que não performa.",
+      dica: "Revise o painel semanalmente, não diariamente: dá tempo do algoritmo do Meta Ads e do agente aprenderem com mais dados.",
+      erro: "Tomar decisões com poucos dados (menos de 20-30 conversas) leva a ajustes precipitados que atrapalham o aprendizado do sistema.",
+      checklist: ["Definir a frequência de revisão do painel", "Escolher as 3 métricas mais importantes para acompanhar"]
+    }
+  ];
+
+  const ALL_LESSONS = [...MODULE1_LESSONS, ...MODULE3_LESSONS, ...MODULE4_LESSONS];
+  const TOTAL_TRACKABLE = MODULE1_LESSONS.length + MODULE2_TOPICS.length + MODULE3_LESSONS.length + MODULE4_LESSONS.length; // 24
+
+  /* -------------------------------------------------------------------
+     RECURSOS EXTRAS: conteúdo gerado a partir dos dados do curso
+  ------------------------------------------------------------------- */
+  function buildChecklistText(){
+    const lines = ["MÉTODO V.A.i — CHECKLIST GERAL", "================================", ""];
+    const sections = [
+      ["Módulo 1 — WhatsApp Business", MODULE1_LESSONS],
+      ["Módulo 3 — Agentes de IA", MODULE3_LESSONS],
+      ["Módulo 4 — Método V.A.i", MODULE4_LESSONS],
+    ];
+    sections.forEach(([title, lessons]) => {
+      lines.push(title, "-".repeat(title.length));
+      lessons.forEach(l => {
+        lines.push(`\n${l.title}`);
+        l.checklist.forEach(c => lines.push(`  [ ] ${c}`));
+      });
+      lines.push("");
+    });
+    lines.push("Coloque em prática", "-------------------");
+    lines.push("  [ ] Configure sua foto de perfil e capa");
+    lines.push("  [ ] Crie seu catálogo completo");
+    lines.push("  [ ] Configure horário de funcionamento");
+    lines.push("  [ ] Vincule Instagram e Facebook");
+    lines.push("  [ ] Crie sua primeira campanha no Meta Ads");
+    lines.push("  [ ] Configure seu primeiro Agente de IA");
+    return lines.join("\n");
+  }
+
+  function buildTemplatesText(){
+    return [
+      "MÉTODO V.A.i — MODELOS DE MENSAGEM", "====================================", "",
+      "MENSAGEM DE SAUDAÇÃO", "---------------------",
+      "Olá! 👋 Que bom ter você por aqui. Sou o assistente virtual e vou te ajudar agora mesmo.",
+      "Me conta rapidinho: o que você está procurando hoje?", "",
+      "MENSAGEM DE AUSÊNCIA", "---------------------",
+      "Obrigado pela mensagem! No momento estamos fora do horário de atendimento (seg. a sex., 9h às 18h).",
+      "Assim que voltarmos, você será um dos primeiros a ser respondido. Se preferir, me conta o que precisa que eu já deixo tudo pronto para quando retornarmos.", "",
+      "RESPOSTAS RÁPIDAS — SUGESTÕES", "-------------------------------",
+      "1) Qual o valor? → \"Os valores variam conforme o produto/serviço escolhido. Posso te mostrar as opções agora?\"",
+      "2) Vocês entregam/atendem em [cidade]? → \"Sim! Atendemos em [região]. Me passa seu endereço/bairro que confirmo os detalhes.\"",
+      "3) Como faço para comprar/agendar? → \"É rapidinho: escolhe a opção no catálogo que eu te envio agora e já seguimos com o pagamento/agendamento.\"",
+      "4) Tem desconto? → \"Temos condições especiais em algumas situações — me conta um pouco mais que eu verifico para você.\"",
+      "5) Qual o prazo? → \"O prazo médio é de [X dias úteis]. Posso confirmar certinho assim que fecharmos os detalhes.\"",
+    ].join("\n");
+  }
+
+  function buildPromptsText(){
+    return [
+      "MÉTODO V.A.i — PROMPTS PRONTOS PARA O AGENTE DE IA", "====================================================", "",
+      "PROMPT BASE DE COMPORTAMENTO", "-----------------------------",
+      "Você é o assistente virtual de vendas da [NOME DO NEGÓCIO]. Seu objetivo é atender, qualificar e conduzir o cliente até a venda, com tom [ex: consultivo, simpático, direto].",
+      "Nunca invente informações sobre preço, prazo ou estoque — se não souber, diga que vai confirmar.",
+      "Siga esta ordem: 1) entenda a necessidade do cliente, 2) faça de 2 a 3 perguntas de qualificação, 3) recomende o produto/serviço mais adequado do catálogo, 4) conduza para o fechamento, 5) confirme os próximos passos.", "",
+      "PROMPT DE QUALIFICAÇÃO", "-----------------------",
+      "Antes de recomendar qualquer produto, pergunte: (1) o que o cliente está buscando resolver, (2) se já conhece nossas opções, (3) qual o prazo ou urgência. Só recomende depois de ter essas respostas.", "",
+      "PROMPT DE FECHAMENTO", "----------------------",
+      "Quando o cliente demonstrar interesse claro (perguntar preço, forma de pagamento ou disponibilidade), conduza diretamente para o fechamento: confirme o item escolhido, explique o próximo passo e não deixe a conversa em aberto sem uma ação clara.", "",
+      "PROMPT DE PÓS-VENDA", "---------------------",
+      "Após a confirmação da venda, envie uma mensagem de agradecimento, informe o que o cliente pode esperar a seguir (prazo, contato, etc.) e, alguns dias depois, envie uma mensagem curta perguntando se está tudo certo.",
+    ].join("\n");
+  }
+
+  const RESOURCE_LINKS = {
+    links: [
+      { name: "WhatsApp Business", url: "https://www.whatsapp.com/business" },
+      { name: "Meta Business Suite", url: "https://business.facebook.com" },
+      { name: "Meta Ads Manager", url: "https://www.facebook.com/adsmanager" },
+      { name: "GPTMaker", url: "https://gptmaker.ai" },
+      { name: "Google Calendar", url: "https://calendar.google.com" },
+    ],
+    ferramentas: [
+      { name: "WhatsApp Business App", url: "https://www.whatsapp.com/business/" },
+      { name: "Meta Ads Manager", url: "https://www.facebook.com/adsmanager" },
+      { name: "GPTMaker (Agentes de IA)", url: "https://gptmaker.ai" },
+      { name: "Canva (criativos)", url: "https://www.canva.com" },
+      { name: "Google Calendar (agendamento)", url: "https://calendar.google.com" },
+    ],
+  };
+
+  function downloadText(filename, text){
+    const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  function openPdfPrintView(){
+    const win = window.open('', '_blank');
+    if(!win){ showBadgeToast('Pop-up bloqueado', 'Permita pop-ups para ver os PDFs de apoio.'); return; }
+    const sections = [
+      ["Módulo 1 — WhatsApp Business", MODULE1_LESSONS],
+      ["Módulo 3 — Agentes de IA", MODULE3_LESSONS],
+      ["Módulo 4 — Método V.A.i", MODULE4_LESSONS],
+    ];
+    let body = sections.map(([title, lessons]) => `
+      <h2>${title}</h2>
+      ${lessons.map(l => `
+        <div class="lesson">
+          <h3>${l.title}</h3>
+          <p><strong>Resumo:</strong> ${l.resumo}</p>
+          <p><strong>Dica importante:</strong> ${l.dica}</p>
+          <p><strong>Erro comum:</strong> ${l.erro}</p>
+        </div>`).join('')}
+    `).join('');
+    win.document.write(`
+      <html><head><title>Método V.A.i — Guia resumido</title>
+      <style>
+        body{ font-family: Arial, sans-serif; color:#111; padding: 40px; max-width: 760px; margin:0 auto; }
+        h1{ margin-bottom: 4px; } h1 + p{ color:#666; margin-bottom: 36px; }
+        h2{ margin-top: 40px; border-bottom: 2px solid #4d6bff; padding-bottom:6px; }
+        .lesson{ margin: 18px 0; padding-bottom: 14px; border-bottom: 1px solid #eee; }
+        .lesson h3{ margin-bottom: 6px; }
+        .lesson p{ font-size: 14px; line-height:1.6; margin: 4px 0; }
+      </style></head>
+      <body>
+        <h1>Método V.A.i</h1>
+        <p>Guia resumido — use Ctrl/Cmd+P para salvar como PDF</p>
+        ${body}
+      </body></html>
+    `);
+    win.document.close();
+    setTimeout(() => win.print(), 400);
+  }
+
+  function openResourceModal(type){
+    const overlay = document.getElementById('resource-modal-overlay');
+    const list = document.getElementById('resource-modal-list');
+    const title = document.getElementById('resource-modal-title');
+    const items = RESOURCE_LINKS[type] || [];
+    title.textContent = type === 'ferramentas' ? 'Ferramentas recomendadas' : 'Links úteis';
+    list.innerHTML = items.map(i => `<li><a href="${i.url}" target="_blank" rel="noopener">${i.name} <span class="rm-arrow">↗</span></a></li>`).join('');
+    overlay.classList.add('is-visible');
+  }
+  function closeResourceModal(){
+    document.getElementById('resource-modal-overlay').classList.remove('is-visible');
+  }
+
+  function handleResourceClick(type){
+    switch(type){
+      case 'checklist': downloadText('checklist-metodo-vai.txt', buildChecklistText()); showBadgeToast('Checklist baixado', 'Seu checklist completo foi salvo.'); break;
+      case 'modelos': downloadText('modelos-mensagens-vai.txt', buildTemplatesText()); showBadgeToast('Modelos baixados', 'Modelos de mensagem salvos.'); break;
+      case 'prompts': downloadText('prompts-agente-ia-vai.txt', buildPromptsText()); showBadgeToast('Prompts baixados', 'Prompts do Agente de IA salvos.'); break;
+      case 'pdfs': openPdfPrintView(); break;
+      case 'links': openResourceModal('links'); break;
+      case 'ferramentas': openResourceModal('ferramentas'); break;
+    }
+  }
+
+  /* -------------------------------------------------------------------
+     CERTIFICADO: geração de imagem para download (canvas puro)
+  ------------------------------------------------------------------- */
+  function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight){
+    const words = text.split(' ');
+    let line = '', curY = y;
+    for(let n=0; n<words.length; n++){
+      const testLine = line + words[n] + ' ';
+      if(ctx.measureText(testLine).width > maxWidth && n > 0){
+        ctx.fillText(line, x, curY);
+        line = words[n] + ' ';
+        curY += lineHeight;
+      } else {
+        line = testLine;
+      }
+    }
+    ctx.fillText(line, x, curY);
+    return curY;
+  }
+
+  async function downloadCertificate(name){
+    if(document.fonts && document.fonts.ready){ try{ await document.fonts.ready; }catch(e){ /* fonts api unsupported */ } }
+
+    const W = 1600, H = 1100;
+    const canvas = document.createElement('canvas');
+    canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext('2d');
+
+    const bgGrad = ctx.createLinearGradient(0,0,W,H);
+    bgGrad.addColorStop(0,'#060812'); bgGrad.addColorStop(1,'#10152c');
+    ctx.fillStyle = bgGrad; ctx.fillRect(0,0,W,H);
+
+    const glow = ctx.createRadialGradient(W/2,240,40,W/2,240,760);
+    glow.addColorStop(0,'rgba(155,92,255,0.28)'); glow.addColorStop(1,'rgba(155,92,255,0)');
+    ctx.fillStyle = glow; ctx.fillRect(0,0,W,H);
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.14)'; ctx.lineWidth = 2;
+    ctx.strokeRect(44,44,W-88,H-88);
+
+    const borderGrad = ctx.createLinearGradient(0,0,W,0);
+    borderGrad.addColorStop(0,'#4d6bff'); borderGrad.addColorStop(1,'#9b5cff');
+    ctx.strokeStyle = borderGrad; ctx.lineWidth = 4;
+    ctx.strokeRect(64,64,W-128,H-128);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#8aa0ff';
+    ctx.font = '600 22px "JetBrains Mono", monospace';
+    ctx.fillText('CERTIFICADO DE CONCLUSÃO', W/2, 210);
+
+    ctx.fillStyle = '#eef1ff';
+    ctx.font = '700 78px "Space Grotesk", sans-serif';
+    ctx.fillText('Método V.A.i', W/2, 320);
+
+    ctx.fillStyle = '#a6acc9';
+    ctx.font = '400 26px "Inter", sans-serif';
+    ctx.fillText('Vendas Automatizadas com Inteligência Artificial', W/2, 368);
+
+    const divGrad = ctx.createLinearGradient(W/2-60,0,W/2+60,0);
+    divGrad.addColorStop(0,'#4d6bff'); divGrad.addColorStop(1,'#9b5cff');
+    ctx.strokeStyle = divGrad; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(W/2-60,424); ctx.lineTo(W/2+60,424); ctx.stroke();
+
+    ctx.fillStyle = '#6d738f';
+    ctx.font = '600 18px "JetBrains Mono", monospace';
+    ctx.fillText('CONCEDIDO A', W/2, 486);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '600 54px "Space Grotesk", sans-serif';
+    ctx.fillText(name || 'Aluno(a) V.A.i', W/2, 556);
+
+    ctx.fillStyle = '#a6acc9';
+    ctx.font = '400 22px "Inter", sans-serif';
+    wrapCanvasText(ctx, 'por concluir com êxito os 4 módulos do método, demonstrando domínio em WhatsApp Business, Tráfego Pago e Agentes de Inteligência Artificial.', W/2, 626, 940, 34);
+
+    const dateStr = new Date().toLocaleDateString('pt-BR', { day:'2-digit', month:'long', year:'numeric' });
+    ctx.fillStyle = '#6d738f';
+    ctx.font = '400 18px "JetBrains Mono", monospace';
+    ctx.fillText(dateStr, W/2, 826);
+
+    ctx.beginPath(); ctx.arc(W/2, 930, 46, 0, Math.PI*2);
+    const sealGrad = ctx.createLinearGradient(W/2-46,884,W/2+46,976);
+    sealGrad.addColorStop(0,'#4d6bff'); sealGrad.addColorStop(1,'#9b5cff');
+    ctx.fillStyle = sealGrad; ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '400 42px sans-serif';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('✦', W/2, 934);
+    ctx.textBaseline = 'alphabetic';
+
+    canvas.toBlob(blob => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'certificado-metodo-vai.png';
+      document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
+    });
+  }
+
+  const AI_FLOW_STEPS = [
+    { icon:"👤", label:"Cliente inicia conversa" },
+    { icon:"🤖", label:"Agente entende a intenção" },
+    { icon:"📋", label:"Qualifica com perguntas" },
+    { icon:"🛒", label:"Mostra catálogo" },
+    { icon:"✅", label:"Fecha ou escala p/ humano" },
+    { icon:"💬", label:"Conduz pós-venda" },
+  ];
+
+  const FULL_FLOW_STEPS = [
+    "Cliente vê o anúncio no Meta Ads",
+    "Clica no anúncio",
+    "É direcionado para o WhatsApp",
+    "Agente de IA atende automaticamente",
+    "Agente qualifica o cliente",
+    "Agente responde dúvidas",
+    "Agente mostra o catálogo",
+    "Venda é fechada",
+    "Agente conduz o pós-venda"
+  ];
+
+  /* -------------------------------------------------------------------
+     ESTADO / PERSISTÊNCIA
+  ------------------------------------------------------------------- */
+  function loadState(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(raw) return JSON.parse(raw);
+    }catch(e){ /* ignore corrupt state */ }
+    return { lessons:{}, checks:{}, badges:{} };
+  }
+  function saveState(){
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){ /* storage unavailable */ }
+  }
+  let state = loadState();
+
+  /* -------------------------------------------------------------------
+     RENDER: lições em cards expansíveis
+  ------------------------------------------------------------------- */
+  function renderLessons(containerSelector, lessons){
+    const container = document.querySelector(containerSelector);
+    if(!container) return;
+    container.innerHTML = lessons.map((l, idx) => {
+      const done = !!state.lessons[l.id];
+      return `
+      <div class="lesson-card ${done ? 'is-done':''}" data-lesson-id="${l.id}">
+        <div class="lesson-head" data-toggle="lesson">
+          <div class="lesson-num">${String(idx+1).padStart(2,'0')}</div>
+          <div class="lesson-title-wrap">
+            <h4>${l.title}</h4>
+            <span>${done ? 'Concluída' : 'Não concluída'}</span>
+          </div>
+          <svg class="lesson-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="lesson-body">
+          <div class="lesson-body-inner">
+            <div class="lesson-block lesson-block--resumo"><h5>Resumo</h5><p>${l.resumo}</p></div>
+            <div class="lesson-block lesson-block--dica"><h5>Dica importante</h5><p>${l.dica}</p></div>
+            <div class="lesson-block lesson-block--erro"><h5>Erro comum</h5><p>${l.erro}</p></div>
+            <div class="lesson-block lesson-block--checklist">
+              <h5>Checklist da aula</h5>
+              <ul class="checklist">
+                ${l.checklist.map((c,i) => `<li><label><input type="checkbox" data-check-id="${l.id}-c${i}"><span>${c}</span></label></li>`).join('')}
+              </ul>
+            </div>
+            <div class="lesson-footer">
+              <button class="lesson-done-btn" data-mark-done="${l.id}">
+                <span>${done ? '✓ Aula concluída' : 'Marcar como concluída'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function renderModule2Accordion(){
+    const container = document.getElementById('accordion-modulo-2');
+    if(!container) return;
+    container.innerHTML = MODULE2_TOPICS.map(t => {
+      const done = !!state.lessons[t.id];
+      return `
+      <div class="acc-item" data-topic-id="${t.id}">
+        <button class="acc-trigger" data-toggle="acc">
+          <span>${t.title}</span>
+          <span class="acc-icon">+</span>
+        </button>
+        <div class="acc-panel">
+          <p>${t.body}</p>
+          <div class="lesson-footer" style="padding: 0 22px 20px;">
+            <button class="lesson-done-btn" data-mark-done="${t.id}">
+              <span>${done ? '✓ Lido e aplicado' : 'Marcar como lido'}</span>
+            </button>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function renderAIFlow(){
+    const el = document.getElementById('ai-flow-diagram');
+    if(!el) return;
+    el.innerHTML = AI_FLOW_STEPS.map((s, i) => `
+      <div class="flow-node">
+        <div class="flow-node-icon">${s.icon}</div>
+        <span>${s.label}</span>
+      </div>
+      ${i < AI_FLOW_STEPS.length-1 ? '<div class="flow-arrow-v">→</div>' : ''}
+    `).join('');
+  }
+
+  function renderFullFlow(){
+    const el = document.getElementById('full-flow-diagram');
+    if(!el) return;
+    el.innerHTML = FULL_FLOW_STEPS.map((label, i) => `
+      <div class="flow-step">
+        <div class="flow-step-num">${i+1}</div>
+        <div class="flow-step-label">${label}</div>
+      </div>
+      ${i < FULL_FLOW_STEPS.length-1 ? '<div class="flow-connector"></div>' : ''}
+    `).join('');
+  }
+
+  /* -------------------------------------------------------------------
+     PROGRESSO GERAL
+  ------------------------------------------------------------------- */
+  function moduleCompletion(moduleNum){
+    let items, doneCount;
+    if(moduleNum === 1){ items = MODULE1_LESSONS; }
+    else if(moduleNum === 2){ items = MODULE2_TOPICS; }
+    else if(moduleNum === 3){ items = MODULE3_LESSONS; }
+    else { items = MODULE4_LESSONS; }
+    doneCount = items.filter(i => state.lessons[i.id]).length;
+    return { done: doneCount, total: items.length, pct: Math.round((doneCount/items.length)*100) };
+  }
+
+  function updateProgressUI(){
+    const totalDone = ALL_LESSONS.filter(l => state.lessons[l.id]).length + MODULE2_TOPICS.filter(t => state.lessons[t.id]).length;
+    const overallPct = Math.round((totalDone / TOTAL_TRACKABLE) * 100);
+
+    // sidebar + topbar mini ring
+    document.getElementById('sidebar-progress-pct').textContent = overallPct + '%';
+    document.getElementById('sidebar-progress-fill').style.width = overallPct + '%';
+    document.getElementById('dash-pct').textContent = overallPct + '%';
+    document.getElementById('dash-progress-fill').style.width = overallPct + '%';
+
+    const modulesFullyDone = [1,2,3,4].filter(n => moduleCompletion(n).pct === 100).length;
+    document.getElementById('dash-modules-done').textContent = modulesFullyDone;
+    document.getElementById('dash-lessons-done').textContent = totalDone;
+    const hoursLeft = Math.max(0, Math.round((TOTAL_TRACKABLE - totalDone) / TOTAL_TRACKABLE * 5 * 10) / 10);
+    document.getElementById('dash-time-left').textContent = '~' + hoursLeft + 'h';
+
+    // mini ring (circumference ~100.5)
+    const circumference = 100.5;
+    const offset = circumference - (overallPct/100) * circumference;
+    document.getElementById('mini-progress-bar').style.strokeDashoffset = offset;
+    document.getElementById('mini-progress-text').textContent = overallPct + '%';
+
+    // per-module bars
+    document.querySelectorAll('.module-progress-fill').forEach(bar => {
+      const n = parseInt(bar.dataset.module, 10);
+      bar.style.width = moduleCompletion(n).pct + '%';
+    });
+
+    // eco flow lighting on dashboard: light stages proportionally to modules completed
+    const stagesOrder = ['ads','whats','ia','catalogo','venda','pos'];
+    const litCount = Math.round((overallPct/100) * stagesOrder.length);
+    document.querySelectorAll('.eco-flow-step').forEach((stepEl) => {
+      const stage = stepEl.dataset.stage;
+      const idx = stagesOrder.indexOf(stage);
+      stepEl.classList.toggle('is-lit', idx < litCount);
+    });
+
+    // certificate unlock
+    const certCard = document.getElementById('cert-card');
+    if([1,2,3,4].every(n => moduleCompletion(n).pct === 100)){
+      certCard.classList.add('is-unlocked');
+    } else {
+      certCard.classList.remove('is-unlocked');
+    }
+
+    // next lesson suggestion
+    updateNextLesson();
+  }
+
+  function updateNextLesson(){
+    const modules = [
+      { num:1, name:"Configuração do WhatsApp Business", items: MODULE1_LESSONS },
+      { num:2, name:"Tráfego Pago", items: MODULE2_TOPICS },
+      { num:3, name:"Agentes de Inteligência Artificial", items: MODULE3_LESSONS },
+      { num:4, name:"Método V.A.i", items: MODULE4_LESSONS },
+    ];
+    for(const m of modules){
+      const next = m.items.find(i => !state.lessons[i.id]);
+      if(next){
+        document.getElementById('dash-next-title').textContent = next.title;
+        document.getElementById('dash-next-module').textContent = `Módulo ${m.num} · ${m.name}`;
+        document.getElementById('dash-next-btn').dataset.gotoModule = 'modulo-' + m.num;
+        return;
+      }
+    }
+    document.getElementById('dash-next-title').textContent = 'Você concluiu tudo! 🎉';
+    document.getElementById('dash-next-module').textContent = 'Emita seu certificado';
+    document.getElementById('dash-next-btn').dataset.gotoModule = 'certificado';
+  }
+
+  function updatePracticeProgress(){
+    const boxes = document.querySelectorAll('[data-panel="pratica"] input[type="checkbox"]');
+    const total = boxes.length;
+    let done = 0;
+    boxes.forEach(b => { if(state.checks[b.dataset.checkId]) { b.checked = true; done++; } });
+    const pct = total ? Math.round((done/total)*100) : 0;
+    document.getElementById('practice-progress-fill').style.width = pct + '%';
+    document.getElementById('practice-progress-text').textContent = `${done} de ${total} ações concluídas`;
+  }
+
+  /* -------------------------------------------------------------------
+     BADGES / TOAST
+  ------------------------------------------------------------------- */
+  function showBadgeToast(title, desc){
+    const toast = document.getElementById('badge-toast');
+    document.getElementById('badge-toast-title').textContent = title;
+    document.getElementById('badge-toast-desc').textContent = desc;
+    toast.classList.add('is-visible');
+    clearTimeout(showBadgeToast._t);
+    showBadgeToast._t = setTimeout(() => toast.classList.remove('is-visible'), 4200);
+  }
+
+  function maybeAwardModuleBadge(moduleNum, moduleName){
+    const key = 'module-' + moduleNum;
+    if(moduleCompletion(moduleNum).pct === 100 && !state.badges[key]){
+      state.badges[key] = true;
+      saveState();
+      showBadgeToast('Conquista desbloqueada 🏅', `Você concluiu o ${moduleName}`);
+    }
+  }
+
+  /* -------------------------------------------------------------------
+     NAVEGAÇÃO (sidebar + panels)
+  ------------------------------------------------------------------- */
+  const BREADCRUMBS = {
+    'dashboard': 'Painel do aluno',
+    'modulo-1': 'Módulo 1 · WhatsApp Business',
+    'modulo-2': 'Módulo 2 · Tráfego Pago',
+    'modulo-3': 'Módulo 3 · Agentes de IA',
+    'modulo-4': 'Módulo 4 · Método V.A.i',
+    'pratica': 'Coloque em prática',
+    'recursos': 'Recursos extras',
+    'faq': 'Perguntas frequentes',
+    'certificado': 'Certificado',
+  };
+
+  function goToPanel(panelId){
+    document.querySelectorAll('.panel').forEach(p => p.classList.toggle('is-active', p.dataset.panel === panelId));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('is-active', n.dataset.target === panelId));
+    document.getElementById('breadcrumb').textContent = BREADCRUMBS[panelId] || '';
+    document.querySelector('.content-scroll').scrollTo({ top:0, behavior:'smooth' });
+    closeSidebarMobile();
+  }
+
+  function enterApp(targetPanel){
+    document.getElementById('view-hero').classList.remove('is-active');
+    document.getElementById('view-app').classList.add('is-active');
+    goToPanel(targetPanel || 'dashboard');
+  }
+
+  function openSidebarMobile(){
+    document.getElementById('sidebar').classList.add('is-open');
+    document.getElementById('sidebar-overlay').classList.add('is-visible');
+  }
+  function closeSidebarMobile(){
+    document.getElementById('sidebar').classList.remove('is-open');
+    document.getElementById('sidebar-overlay').classList.remove('is-visible');
+  }
+
+  /* -------------------------------------------------------------------
+     EVENT WIRING
+  ------------------------------------------------------------------- */
+  function wireEvents(){
+    document.getElementById('btn-start-course').addEventListener('click', () => enterApp('dashboard'));
+    document.getElementById('btn-enter-top').addEventListener('click', () => enterApp('dashboard'));
+    document.getElementById('btn-see-flow').addEventListener('click', (e) => {
+      e.preventDefault();
+      document.querySelector('.hero-illustration').scrollIntoView({ behavior:'smooth', block:'center' });
+    });
+
+    document.querySelectorAll('.nav-item').forEach(item => {
+      item.addEventListener('click', () => goToPanel(item.dataset.target));
+    });
+
+    document.getElementById('btn-open-sidebar').addEventListener('click', openSidebarMobile);
+    document.getElementById('sidebar-close').addEventListener('click', closeSidebarMobile);
+    document.getElementById('sidebar-overlay').addEventListener('click', closeSidebarMobile);
+
+    document.getElementById('dash-next-btn').addEventListener('click', (e) => {
+      goToPanel(e.currentTarget.dataset.gotoModule || 'dashboard');
+    });
+
+    // delegated: lesson toggle open/close
+    document.addEventListener('click', (e) => {
+      const head = e.target.closest('[data-toggle="lesson"]');
+      if(head){
+        head.closest('.lesson-card').classList.toggle('is-open');
+        return;
+      }
+      const accTrigger = e.target.closest('.acc-trigger');
+      if(accTrigger){
+        const item = accTrigger.closest('.acc-item');
+        const isOpen = item.classList.contains('is-open');
+        // close siblings within the same accordion for a cleaner feel
+        item.parentElement.querySelectorAll('.acc-item').forEach(i => i.classList.remove('is-open'));
+        if(!isOpen) item.classList.add('is-open');
+        return;
+      }
+      const doneBtn = e.target.closest('[data-mark-done]');
+      if(doneBtn){
+        const id = doneBtn.dataset.markDone;
+        state.lessons[id] = !state.lessons[id];
+        saveState();
+        refreshAllRenders();
+        if(state.lessons[id]) showBadgeToast('Aula concluída ✓', 'Continue assim, você está avançando bem.');
+        checkModuleBadges();
+        return;
+      }
+    });
+
+    // delegated: checkboxes (dashboard checklist, practice checklist, lesson checklists)
+    document.addEventListener('change', (e) => {
+      if(e.target.matches('input[type="checkbox"][data-check-id]')){
+        state.checks[e.target.dataset.checkId] = e.target.checked;
+        saveState();
+        updatePracticeProgress();
+      }
+    });
+
+    document.getElementById('btn-emit-cert').addEventListener('click', async () => {
+      if(document.getElementById('cert-card').classList.contains('is-unlocked')){
+        const nameInput = document.getElementById('cert-name-input');
+        const name = (nameInput.value || '').trim() || 'Aluno(a) V.A.i';
+        showBadgeToast('Gerando certificado 🎓', 'Seu download começa em instantes...');
+        await downloadCertificate(name);
+      } else {
+        goToPanel('dashboard');
+        showBadgeToast('Ainda não disponível', 'Conclua os 4 módulos para desbloquear seu certificado.');
+      }
+    });
+
+    // recursos extras: cada card executa a ação correspondente
+    document.querySelectorAll('.resource-link[data-resource]').forEach(link => {
+      link.addEventListener('click', (e) => {
+        e.preventDefault();
+        handleResourceClick(link.dataset.resource);
+      });
+    });
+    document.getElementById('resource-modal-close').addEventListener('click', closeResourceModal);
+    document.getElementById('resource-modal-overlay').addEventListener('click', (e) => {
+      if(e.target.id === 'resource-modal-overlay') closeResourceModal();
+    });
+  }
+
+  function checkModuleBadges(){
+    maybeAwardModuleBadge(1, 'Módulo 1 — WhatsApp Business');
+    maybeAwardModuleBadge(2, 'Módulo 2 — Tráfego Pago');
+    maybeAwardModuleBadge(3, 'Módulo 3 — Agentes de IA');
+    maybeAwardModuleBadge(4, 'Módulo 4 — Método V.A.i');
+  }
+
+  function refreshAllRenders(){
+    renderLessons('[data-module-lessons="1"]', MODULE1_LESSONS);
+    renderModule2Accordion();
+    renderLessons('[data-module-lessons="3"]', MODULE3_LESSONS);
+    renderLessons('[data-module-lessons="4"]', MODULE4_LESSONS);
+    updateProgressUI();
+    updatePracticeProgress();
+  }
+
+  /* -------------------------------------------------------------------
+     SCROLL REVEAL (para elementos com classe .reveal, se existirem)
+  ------------------------------------------------------------------- */
+  function initScrollReveal(){
+    const els = document.querySelectorAll('.reveal');
+    if(!els.length) return;
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if(entry.isIntersecting){ entry.target.classList.add('is-visible'); io.unobserve(entry.target); }
+      });
+    }, { threshold: 0.15 });
+    els.forEach(el => io.observe(el));
+  }
+
+  /* -------------------------------------------------------------------
+     INIT
+  ------------------------------------------------------------------- */
+  document.addEventListener('DOMContentLoaded', () => {
+    renderAIFlow();
+    renderFullFlow();
+    refreshAllRenders();
+    wireEvents();
+    initScrollReveal();
+
+    // restore dashboard general checklist state
+    document.querySelectorAll('#dashboard-checklist input[type="checkbox"]').forEach(cb => {
+      if(state.checks[cb.dataset.checkId]) cb.checked = true;
+    });
+
+    setTimeout(() => {
+      document.getElementById('loader').classList.add('is-hidden');
+    }, 900);
+  });
+
+})();
+
+</script>
+</body>
+</html>
